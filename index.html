@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SCM 八大單位 L3 交棒關係分析</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #ffffff;
+  --bg2: #f6f5f0;
+  --bg3: #efefea;
+  --border: rgba(0,0,0,0.12);
+  --border2: rgba(0,0,0,0.22);
+  --text: #1a1a18;
+  --text2: #5a5a56;
+  --text3: #999993;
+  --radius: 8px;
+  --radius-lg: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1c1c1a;
+    --bg2: #252523;
+    --bg3: #2e2e2b;
+    --border: rgba(255,255,255,0.12);
+    --border2: rgba(255,255,255,0.22);
+    --text: #f0efe8;
+    --text2: #a8a8a0;
+    --text3: #6a6a62;
+  }
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans TC', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  padding: 2rem 1rem;
+}
+
+.page {
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.page-header {
+  margin-bottom: 2rem;
+}
+
+.page-title {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.page-sub {
+  font-size: 13px;
+  color: var(--text2);
+}
+
+.section-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 10px;
+}
+
+/* Matrix */
+.matrix-wrap {
+  overflow-x: auto;
+  margin-bottom: 8px;
+  border-radius: var(--radius-lg);
+  border: 0.5px solid var(--border);
+}
+
+table.mat {
+  border-collapse: collapse;
+  font-size: 12px;
+  width: 100%;
+  min-width: 620px;
+}
+
+.mat th, .mat td {
+  border: 0.5px solid var(--border);
+  padding: 7px 5px;
+  text-align: center;
+}
+
+.mat th {
+  background: var(--bg2);
+  font-weight: 600;
+  font-size: 11px;
+}
+
+.mat .row-header {
+  text-align: left;
+  padding: 7px 10px;
+  white-space: nowrap;
+  min-width: 100px;
+}
+
+.mat .unit-name { font-size: 12px; font-weight: 600; }
+.mat .unit-sub { font-size: 10px; color: var(--text3); font-weight: 400; }
+
+.mat td.cell {
+  cursor: pointer;
+  transition: opacity 0.12s;
+  font-weight: 500;
+  font-size: 13px;
+}
+.mat td.cell:hover { opacity: 0.75; }
+.mat td.self { color: var(--text3); font-size: 12px; }
+
+.mat .total-cell {
+  font-weight: 700;
+  font-size: 14px;
+}
+.mat .footer-cell {
+  background: var(--bg2);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+/* Legend */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin: 8px 0 20px;
+  font-size: 12px;
+  color: var(--text2);
+}
+.legend-note {
+  font-size: 11px;
+  color: var(--text3);
+  margin-bottom: 16px;
+}
+
+/* Pills */
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 7px;
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  transition: opacity 0.12s, transform 0.1s;
+  background: transparent;
+}
+.pill:hover { opacity: 0.8; }
+.pill:active { transform: scale(0.97); }
+.pill .pill-sub { font-size: 10px; font-weight: 400; opacity: 0.8; }
+.pill.active { border-width: 2px; }
+
+/* Status badges legend */
+.status-legend { display: flex; flex-wrap: wrap; gap: 10px 18px; margin-bottom: 16px; font-size: 12px; }
+
+/* Detail panel */
+#detail {
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  text-align: center;
+  color: var(--text3);
+  font-size: 13px;
+}
+#detail.loaded { padding: 0; text-align: left; border: none; }
+
+.unit-header {
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  border: 0.5px solid transparent;
+}
+.unit-header-name { font-size: 17px; font-weight: 600; margin-bottom: 10px; }
+.unit-header-name span { font-size: 12px; font-weight: 400; opacity: 0.75; margin-left: 6px; }
+
+.stats { display: flex; gap: 10px; flex-wrap: wrap; }
+.stat-box {
+  background: var(--bg);
+  border-radius: var(--radius);
+  padding: 8px 16px;
+  border: 0.5px solid transparent;
+  min-width: 140px;
+}
+.stat-n { font-size: 22px; font-weight: 700; }
+.stat-l { font-size: 10px; color: var(--text2); margin-top: 1px; }
+
+.io-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 600px) { .io-grid { grid-template-columns: 1fr; } }
+
+.io-panel {
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.io-panel-header {
+  padding: 9px 12px;
+  background: var(--bg2);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+.io-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 0.5px solid var(--border);
+}
+.io-row.ext-row { opacity: 0.6; }
+.io-partner {
+  flex-shrink: 0;
+  width: 68px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+}
+.io-content {
+  flex: 1;
+  font-size: 12px;
+  color: var(--text);
+  line-height: 1.5;
+}
+.io-status { flex-shrink: 0; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.ext-separator {
+  padding: 5px 12px;
+  font-size: 10px;
+  color: var(--text3);
+  background: var(--bg2);
+  border-top: 0.5px solid var(--border);
+}
+
+.s-confirm { color: #0F6E56; }
+.s-new     { color: #854F0B; }
+.s-pending { color: #993C1D; }
+.s-unmarked { color: var(--text3); }
+.s-ext     { color: var(--text3); }
+
+footer {
+  margin-top: 3rem;
+  padding-top: 1rem;
+  border-top: 0.5px solid var(--border);
+  font-size: 11px;
+  color: var(--text3);
+  text-align: center;
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="page-header">
+    <div class="page-title">SCM 八大單位 L3 交棒關係分析</div>
+    <div class="page-sub">互提次數矩陣 × Input / Output 交棒內容 × 確認狀態</div>
+  </div>
+
+  <div class="section-label">互提次數矩陣 — 縱軸：被提及單位 ／ 橫軸：來源文件</div>
+  <div class="matrix-wrap"><div id="mat"></div></div>
+
+  <div class="legend">
+    <span>合計 = 被他人文件提及次數（越高越關鍵）</span>
+    <span>文件提及 = 該單位主動提到他人次數</span>
+  </div>
+
+  <div class="section-label" style="margin-top:1.5rem">點選單位 → 查看詳細 Input / Output 交棒內容</div>
+  <div class="pills" id="pills"></div>
+
+  <div class="status-legend">
+    <span><span class="s-confirm" style="font-weight:600">✓ 已確認</span> 雙方確認</span>
+    <span><span class="s-new" style="font-weight:600">★ New</span> 新提出</span>
+    <span><span class="s-pending" style="font-weight:600">⚑ 待討論</span> 有爭議</span>
+    <span class="s-unmarked">— 存在未確認</span>
+    <span class="s-ext">○ 外部單位</span>
+  </div>
+
+  <div id="detail">請點選上方任一單位，查看詳細 Input / Output 交棒關係</div>
+
+  <footer>Wiwynn SCM 夢工廠 × L3 理想合作模式分析</footer>
+</div>
+
+<script>
+var U=[
+  {id:'B',name:'Buyer',sub:'採購執行',col:'#185FA5',bg:'#E6F1FB',tc:'#0C447C'},
+  {id:'S',name:'Sourcer',sub:'策略採購',col:'#0F6E56',bg:'#E1F5EE',tc:'#085041'},
+  {id:'F',name:'FF',sub:'需求供應管理',col:'#3B6D11',bg:'#EAF3DE',tc:'#27500A'},
+  {id:'L',name:'LG',sub:'運籌管理',col:'#854F0B',bg:'#FAEEDA',tc:'#633806'},
+  {id:'M',name:'MRO',sub:'MRO採購',col:'#534AB7',bg:'#EEEDFE',tc:'#3C3489'},
+  {id:'P',name:'SCP',sub:'供需規劃',col:'#993C1D',bg:'#FAECE7',tc:'#712B13'},
+  {id:'A',name:'After Svc',sub:'售後服務',col:'#72243E',bg:'#FBEAF0',tc:'#4B1528'},
+  {id:'D',name:'Digital',sub:'專案暨數位',col:'#5F5E5A',bg:'#F1EFE8',tc:'#444441'}
+];
+var UID=U.map(function(u){return u.id;});
+var UX={};U.forEach(function(u){UX[u.id]=u;});
+
+var IO={
+  B:{
+    inn:[{p:'S',c:'快速且正確價格',s:'✓'},{p:'F',c:'準時正確 MRP',s:'✓'},{p:'L',c:'設定正確 transit LT',s:'✓'},{p:'EXT',c:'Vendor：72小時回交期',s:'○'},{p:'EXT',c:'財務：準時正確付款',s:'○'},{p:'EXT',c:'倉庫：準時正確 GR',s:'○'},{p:'EXT',c:'PJM/RD：正確 BOM',s:'○'},{p:'EXT',c:'SQM：Ticket number',s:'○'}],
+    out:[{p:'S',c:'廠商嚴重異常',s:'✓'},{p:'F',c:'HOT list（正確交期資料）',s:'✓'},{p:'L',c:'材積',s:'—'},{p:'F',c:'AVAP 交貨問題資訊',s:'—'},{p:'L',c:'Target date（緊急貨物）',s:'★'},{p:'L',c:'出貨 FCST / Target date',s:'★'},{p:'F',c:'廠商砍單與否',s:'★'},{p:'D',c:'Buyer process flow',s:'★'}]
+  },
+  S:{
+    inn:[{p:'F',c:'client demand',s:'✓'},{p:'B',c:'Alert（斷線）/ Credit Hold',s:'✓'},{p:'EXT',c:'Vendor：廠能/新產品/COO alert',s:'○'},{p:'EXT',c:'AM：合約價',s:'○'},{p:'EXT',c:'SQM：quality issue',s:'○'},{p:'EXT',c:'RD：替代料導入進度',s:'○'},{p:'EXT',c:'CEO：公司方向目標',s:'○'}],
+    out:[{p:'B',c:'Price info',s:'✓'},{p:'B',c:'產能 / Share rate',s:'—'},{p:'F',c:'EOL / LTB',s:'—'},{p:'B',c:'Marketing trend（共同）',s:'★'},{p:'F',c:'轉賣價格',s:'★'},{p:'D',c:'T & C',s:'★'},{p:'B',c:'LT change',s:'★'},{p:'B',c:'RMA T&C',s:'★'},{p:'L',c:'COO 金屬成份（待討論）',s:'⚑'},{p:'EXT',c:'RD：PCN / Wiwynn PSL',s:'○'},{p:'EXT',c:'SQM：Vendor audit priority',s:'○'}]
+  },
+  F:{
+    inn:[{p:'S',c:'price / market trend / Lead time',s:'✓'},{p:'B',c:'砍單 feedback / 交期 / ETD',s:'✓'},{p:'D',c:'EDI data report',s:'✓'},{p:'L',c:'物流狀況 / 運輸時間',s:'✓'},{p:'P',c:'PCBA supply plan / Aging data',s:'✓'},{p:'L',c:'CIPL',s:'★'},{p:'EXT',c:'PMC：產能 build plan shortage',s:'○'},{p:'EXT',c:'客戶：AVAP料況 share rate',s:'○'},{p:'EXT',c:'AM：CFCST',s:'○'}],
+    out:[{p:'B',c:'MRP',s:'✓'},{p:'S',c:'MRP',s:'✓'},{p:'L',c:'稅金 / AFCST / SO / F900PO',s:'✓'},{p:'P',c:'MRP',s:'—'},{p:'D',c:'提供 process',s:'★'},{p:'B',c:'需求變化 / 高庫存警示',s:'—'},{p:'EXT',c:'PMC：AFCST',s:'○'}]
+  },
+  L:{
+    inn:[{p:'B',c:'出貨 FCST',s:'✓'},{p:'F',c:'客人 FCST / 正確 SO 資訊',s:'✓'},{p:'P',c:'出貨 FCST',s:'✓'},{p:'S',c:'材料成份 / COO',s:'✓'},{p:'A',c:'出貨資料',s:'✓'},{p:'M',c:'正確出貨資料（包裝數據）',s:'✓'},{p:'B',c:'Target date（待討論）',s:'⚑'}],
+    out:[{p:'M',c:'運輸計畫',s:'✓'},{p:'B',c:'運輸計畫',s:'✓'},{p:'F',c:'運輸安排',s:'✓'},{p:'M',c:'運費',s:'—'},{p:'B',c:'Freight',s:'—'},{p:'P',c:'運輸計畫 / 運費',s:'—'},{p:'S',c:'HS code / Tariff',s:'—'},{p:'A',c:'Freight',s:'—'},{p:'F',c:'文件',s:'★'},{p:'A',c:'換單',s:'★'},{p:'EXT',c:'PM：OP Process Flow',s:'★'}]
+  },
+  M:{
+    inn:[{p:'L',c:'運輸路線成本 / 運輸進度追蹤',s:'✓'},{p:'EXT',c:'工廠各單位：RMA/耗材/治具 FCST',s:'○'},{p:'EXT',c:'PM：擴產計畫（設備/土建）',s:'○'},{p:'EXT',c:'RD：Spec',s:'○'},{p:'EXT',c:'財務：付款排程',s:'○'},{p:'EXT',c:'使用單位：RC report',s:'○'}],
+    out:[{p:'L',c:'正確 Shipping docs',s:'★'},{p:'D',c:'Procurement process flow',s:'★'},{p:'EXT',c:'Vendor：relationship',s:'○'},{p:'EXT',c:'PM：shipping way / quotation',s:'○'},{p:'EXT',c:'All：lead time / Quotation / AVL',s:'○'},{p:'EXT',c:'RD：lead time / AVL',s:'○'}]
+  },
+  P:{
+    inn:[{p:'B',c:'物料交期',s:'✓'},{p:'S',c:'Market trend / 物料 LT 變化',s:'✓'},{p:'EXT',c:'客戶：FCST',s:'○'},{p:'EXT',c:'工廠：commitment',s:'○'},{p:'EXT',c:'PM：新產品導入/新料 EC',s:'○'},{p:'EXT',c:'MPM：產能規劃',s:'○'}],
+    out:[{p:'F',c:'工廠排程',s:'✓'},{p:'B',c:'FCST',s:'—'},{p:'S',c:'FCST',s:'—'},{p:'L',c:'Shipping FCST（LOB1 only）',s:'★'},{p:'D',c:'SCP / OP Flow',s:'★'},{p:'F',c:'Aging data（Aaron only）',s:'★'},{p:'EXT',c:'工廠：FCST',s:'○'},{p:'EXT',c:'客戶：缺料表/CMT',s:'○'},{p:'EXT',c:'AM：策略性備料',s:'○'}]
+  },
+  A:{
+    inn:[{p:'L',c:'換單 / 運輸時間和報價',s:'✓'},{p:'B',c:'Spare parts / 交期 / L/T',s:'✓'},{p:'S',c:'廠商 / credit return',s:'✓'},{p:'P',c:'Spare parts / 物料多期 / L/T',s:'✓'},{p:'EXT',c:'TE/QE：測試程式 ready',s:'○'},{p:'EXT',c:'客戶：Spare FCST',s:'○'},{p:'EXT',c:'MPM：維修建置',s:'○'}],
+    out:[{p:'L',c:'Site 出貨材積',s:'★'},{p:'EXT',c:'客戶：Delivery Schedule',s:'○'},{p:'EXT',c:'MPM：LQ ready',s:'○'}]
+  },
+  D:{
+    inn:[{p:'L',c:'OP Process / LG Regulation compliance',s:'✓'},{p:'F',c:'Process Flow',s:'✓'},{p:'B',c:'process flow',s:'✓'},{p:'M',c:'Procurement process flow',s:'✓'},{p:'P',c:'process flow',s:'✓'},{p:'S',c:'process flow（待討論）',s:'⚑'},{p:'EXT',c:'IT：技術/系統/架構',s:'○'},{p:'EXT',c:'財務：policy',s:'○'},{p:'EXT',c:'AM：Business Model T&C',s:'○'}],
+    out:[{p:'F',c:'Systems / Platform / EDI Platform',s:'✓'},{p:'EXT',c:'Fine-tune Operation Process',s:'—'}]
+  }
+};
+
+function uAll(items){
+  var seen={},ext=0;
+  items.forEach(function(x){x.p==='EXT'?ext++:seen[x.p]=1;});
+  return Object.keys(seen).length+ext;
+}
+
+function bM(){
+  var m={};
+  UID.forEach(function(r){
+    m[r]={};
+    UID.forEach(function(c){
+      if(r===c){m[r][c]=-1;return;}
+      var n=0;
+      IO[c].inn.forEach(function(x){if(x.p===r)n++;});
+      IO[c].out.forEach(function(x){if(x.p===r)n++;});
+      m[r][c]=n;
+    });
+  });
+  return m;
+}
+
+var MAT=bM();
+var rT={};UID.forEach(function(r){rT[r]=UID.reduce(function(s,c){return r===c?s:s+MAT[r][c];},0);});
+var cT={};UID.forEach(function(c){cT[c]=UID.reduce(function(s,r){return r===c?s:s+MAT[r][c];},0);});
+
+function rMat(){
+  var h='<table class="mat"><thead><tr>';
+  h+='<th class="row-header" style="width:100px">縱軸↓ / 橫軸→</th>';
+  UID.forEach(function(c){
+    var u=UX[c];
+    h+='<th style="min-width:62px"><span style="color:'+u.tc+'">'+u.name+'</span></th>';
+  });
+  h+='<th style="min-width:42px">合計</th></tr></thead><tbody>';
+  UID.forEach(function(r){
+    var u=UX[r];
+    h+='<tr>';
+    h+='<td class="row-header"><span class="unit-name" style="color:'+u.tc+'">'+u.name+'</span><br><span class="unit-sub">'+u.sub+'</span></td>';
+    UID.forEach(function(c){
+      if(r===c){h+='<td class="self">—</td>';return;}
+      var v=MAT[r][c];
+      var a=v>0?Math.min(0.1+v*0.12,0.82):0;
+      var bg=v>0?'rgba(15,110,86,'+a+')':'transparent';
+      var tc=v>=5?'#085041':v>=3?'#0F6E56':v>0?'#1D9E75':'#c0c0b8';
+      var fw=v>=4?'700':'500';
+      h+='<td class="cell" style="background:'+bg+';color:'+tc+';font-weight:'+fw+'" onclick="sel(\''+r+'\')">'+(v>0?v:'·')+'</td>';
+    });
+    h+='<td class="total-cell" style="color:'+u.tc+';background:'+u.bg+'">'+rT[r]+'</td>';
+    h+='</tr>';
+  });
+  h+='<tr><td class="row-header" style="font-size:11px;font-weight:600;color:var(--text2)">文件提及合計</td>';
+  UID.forEach(function(c){h+='<td class="footer-cell">'+cT[c]+'</td>';});
+  h+='<td class="footer-cell"></td></tr>';
+  h+='</tbody></table>';
+  document.getElementById('mat').innerHTML=h;
+}
+
+function rPills(sel){
+  var h='';
+  U.forEach(function(u){
+    var on=u.id===sel;
+    h+='<button class="pill'+(on?' active':'')+'" onclick="sel(\''+u.id+'\')" style="border-color:'+u.col+';'+(on?'background:'+u.bg+';color:'+u.tc:'color:'+u.col)+'">'+u.name+' <span class="pill-sub">'+u.sub+'</span></button>';
+  });
+  document.getElementById('pills').innerHTML=h;
+}
+
+function sTag(s){
+  if(s==='✓')return '<span class="io-status s-confirm">✓ 確認</span>';
+  if(s==='★')return '<span class="io-status s-new">★ New</span>';
+  if(s==='⚑')return '<span class="io-status s-pending">⚑ 待議</span>';
+  if(s==='—')return '<span class="io-status s-unmarked">—</span>';
+  return '<span class="io-status s-ext">○</span>';
+}
+
+function pTag(p){
+  if(p==='EXT')return '<span class="io-partner" style="background:var(--bg2);color:var(--text3)">外部</span>';
+  var u=UX[p];
+  return '<span class="io-partner" style="background:'+u.bg+';color:'+u.tc+'">'+u.name+'</span>';
+}
+
+function ioR(items){
+  var ii=items.filter(function(x){return x.p!=='EXT';});
+  var ee=items.filter(function(x){return x.p==='EXT';});
+  var h='';
+  if(!ii.length&&!ee.length)return '<div style="padding:12px;font-size:12px;color:var(--text3)">無資料</div>';
+  ii.forEach(function(x){
+    h+='<div class="io-row">'+pTag(x.p)+'<div class="io-content">'+x.c+'</div>'+sTag(x.s)+'</div>';
+  });
+  if(ee.length){
+    h+='<div class="ext-separator">外部 / 非SCM單位</div>';
+    ee.forEach(function(x){
+      h+='<div class="io-row ext-row">'+pTag(x.p)+'<div class="io-content" style="font-size:11px;color:var(--text2)">'+x.c+'</div>'+sTag(x.s)+'</div>';
+    });
+  }
+  return h;
+}
+
+function sel(id){
+  var u=UX[id];
+  var d=IO[id];
+  var inAll=uAll(d.inn);
+  var outAll=uAll(d.out);
+  var h='';
+
+  h+='<div class="unit-header" style="background:'+u.bg+';border-color:'+u.col+'">';
+  h+='<div class="unit-header-name" style="color:'+u.tc+'">'+u.name+'<span>'+u.sub+'</span></div>';
+  h+='<div class="stats">';
+  h+='<div class="stat-box" style="border-color:'+u.col+'"><div class="stat-n" style="color:'+u.tc+'">'+inAll+'</div><div class="stat-l">接收情報來自幾個對象</div></div>';
+  h+='<div class="stat-box" style="border-color:'+u.col+'"><div class="stat-n" style="color:'+u.tc+'">'+outAll+'</div><div class="stat-l">交棒給幾個對象</div></div>';
+  h+='</div></div>';
+
+  h+='<div class="io-grid">';
+  h+='<div class="io-panel"><div class="io-panel-header">INPUT — '+u.name+' 接收自</div>'+ioR(d.inn)+'</div>';
+  h+='<div class="io-panel"><div class="io-panel-header">OUTPUT — '+u.name+' 交棒給</div>'+ioR(d.out)+'</div>';
+  h+='</div>';
+
+  var dt=document.getElementById('detail');
+  dt.className='loaded';
+  dt.innerHTML=h;
+  rPills(id);
+  dt.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+rMat();
+rPills(null);
+</script>
+</body>
+</html>
